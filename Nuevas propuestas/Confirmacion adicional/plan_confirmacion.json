@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "repetitions": 4,
+  "warmup": 2,
+  "threads": 1,
+  "timeout_seconds": 120,
+  "temporal": {
+    "seed": 20260922,
+    "sessions": 3,
+    "matrices": 30,
+    "methods": [
+      "M1",
+      "M10",
+      "M11",
+      "M17",
+      "M21"
+    ],
+    "shapes": [
+      [
+        400,
+        400
+      ],
+      [
+        700,
+        700
+      ],
+      [
+        1500,
+        1500
+      ],
+      [
+        500,
+        2000
+      ],
+      [
+        2000,
+        500
+      ]
+    ],
+    "fractions": [
+      0.1,
+      0.5,
+      0.9,
+      1.0
+    ],
+    "families": [
+      "gaussian",
+      "latms_rank_deficient",
+      "column_permuted",
+      "latms_geometric",
+      "random_gaussian_full",
+      "grcar"
+    ]
+  },
+  "fiabilidad": {
+    "seed": 20260923,
+    "sessions": 1,
+    "matrices": 10,
+    "methods": [
+      "M1",
+      "M10",
+      "M14",
+      "M17",
+      "M21"
+    ],
+    "shapes": [
+      [
+        200,
+        200
+      ],
+      [
+        700,
+        700
+      ],
+      [
+        200,
+        700
+      ],
+      [
+        700,
+        200
+      ]
+    ],
+    "fractions": [
+      0.1,
+      0.5,
+      0.9,
+      1.0
+    ],
+    "profiles": [
+      "separado",
+      "gram_debil",
+      "gram_fuerte",
+      "umbral_debajo",
+      "umbral_cerca",
+      "umbral_encima"
+    ],
+    "layouts": [
+      "diagonal_permutada",
+      "densa_ortogonal"
+    ],
+    "scales": [
+      1.0,
+      1e-08,
+      100000000.0
+    ]
+  }
+}

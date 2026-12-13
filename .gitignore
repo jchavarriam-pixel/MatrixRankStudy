@@ -1,0 +1,30 @@
+# Python environments and local caches
+__pycache__/
+*.py[cod]
+*.pyd
+*.so
+.venv/
+.python-deps/
+.env
+.vscode/
+.idea/
+.DS_Store
+# Private run metadata, measurement logs and regenerated output
+*.sqlite*
+*.lock
+*.xlsx
+*.plan.json
+*.log
+Resultados/
+analisis_25_metodos/
+analisis_confirmacion_adicional/
+revision_profunda/
+figuras_revision/
+resultados*.csv
+# LaTeX intermediates
+*.aux
+*.toc
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk
