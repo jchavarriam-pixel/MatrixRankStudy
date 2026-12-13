@@ -7,8 +7,8 @@ import sys
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parent
-MAIN = ROOT / "Nuevas propuestas"
-EXTRA = MAIN / "Confirmacion adicional"
+MAIN = ROOT / "benchmarks"
+EXTRA = MAIN / "additional_tests"
 sys.path[:0] = [str(MAIN), str(EXTRA)]
 for variable in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "OMP_NUM_THREADS", "BLIS_NUM_THREADS"):
     os.environ[variable] = "1"
@@ -18,12 +18,12 @@ def main():
     """Check native library access, registry order, data pairing and workbook export."""
     import numpy as np
     import scipy
-    from campana_nocturna import estimate, run_campaign, validate_plan
-    from diseno import sizes
-    from experimento_10_matrices import method_registry
+    from run_campaign import estimate, run_campaign, validate_plan
+    from experiment_design import sizes
+    from matrix_experiment import method_registry
 
     print("Python", sys.version.split()[0], "NumPy", np.__version__, "SciPy", scipy.__version__, flush=True)
-    plan = json.loads((MAIN / "plan_articulo.json").read_text(encoding="utf8"))
+    plan = json.loads((MAIN / "study_plan.json").read_text(encoding="utf8"))
     registry = method_registry()
     names = [name for name, _, _ in registry]
     validate_plan(plan, names)
@@ -33,7 +33,7 @@ def main():
         raise ValueError("Unexpected main plan size.")
     if getattr(sys.modules.get("LUP_cythons"), "__file__", None):
         raise RuntimeError("Use a clean environment without the optional LUP extension.")
-    print("Additional plan", sizes(json.loads((EXTRA / "plan_confirmacion.json").read_text(encoding="utf8"))))
+    print("Additional plan", sizes(json.loads((EXTRA / "additional_plan.json").read_text(encoding="utf8"))))
     # Reduce only this in-memory copy. A new database is created for every test.
     plan.update(repetitions=2, warmup=1, max_hours=0, snapshot_minutes=0, prevent_sleep=False)
     plan["stages"] = [dict(name="Smoke", matrices=1, families=["gaussian"], fractions=[0.5, 1.0],

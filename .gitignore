@@ -15,12 +15,12 @@ __pycache__/
 *.xlsx
 *.plan.json
 *.log
-Resultados/
-analisis_25_metodos/
-analisis_confirmacion_adicional/
-revision_profunda/
-figuras_revision/
-resultados*.csv
+results/
+main_results/
+additional_results/
+comparisons/
+figures/
+comparison_results*.csv
 # LaTeX intermediates
 *.aux
 *.toc

@@ -40,7 +40,7 @@ The public runner evaluates M2 directly within a new 25-method plan. The two his
 | M01 through M13 | M3 through M15, in order |
 | M16 through M25 | Unchanged |
 
-The supplemental tables already use the paper IDs. The main arrays in `mediciones.npz` have axes (usable matrix, registry position, repetition). Filter `matrices.csv` to `status == "OK"` before indexing. `ns` stores nanoseconds, `rank` stores the returned integer, `state` records validity, `order` records execution position and `session` identifies the run session. The expected shape is (26040, 25, 4).
+The supplemental tables already use the paper IDs. The main arrays in `measurements.npz` have axes (usable matrix, registry position, repetition). Filter `matrices.csv` to `status == "OK"` before indexing. `ns` stores nanoseconds, `rank` stores the returned integer, `state` records validity, `order` records execution position and `session` identifies the run session. The expected shape is (26040, 25, 4).
 
 ## Metrics and checks
 
@@ -57,4 +57,13 @@ Record `git rev-parse HEAD`, `python -VV`, `python -m pip freeze` and `python -c
 
 The original study observed 21,596 ideal hits for M17 and 19,890 for M1 across the four stages. These are descriptive cross-checks. The analysis recomputes winners and does not require these numbers. Keep records of failures and platform differences. Review host names, paths and environment metadata before sharing locally generated logs.
 
-To rebuild the manual, run `pdflatex -halt-on-error manual_es.tex` twice in `docs` with Spanish Babel, Latin Modern, listings, fancyhdr, microtype, booktabs and hyperref installed.
+## User manuals
+
+From `docs`, run each command twice to resolve the section references and PDF bookmarks.
+
+```sh
+pdflatex -halt-on-error user_manual_en.tex
+pdflatex -halt-on-error user_manual_es.tex
+```
+
+Install the English and Spanish Babel modules, Latin Modern, listings, fancyhdr, amsmath, microtype, booktabs, xcolor, geometry and hyperref. Both editions use the same method identifiers and commands.

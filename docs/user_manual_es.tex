@@ -1,0 +1,181 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage{lmodern,microtype,amsmath,booktabs,xcolor,fancyhdr,listings}
+\usepackage[margin=2.25cm,headheight=15pt]{geometry}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{14354C}
+\definecolor{sea}{HTML}{006B65}
+\definecolor{shade}{HTML}{EFF5F6}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\textcolor{ink}{MatrixRankStudy}}
+\fancyhead[R]{\small Manual de usuario}
+\fancyfoot[L]{\footnotesize BLAS y LAPACK \quad / \quad Estimación del rango}
+\fancyfoot[R]{\thepage}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\lstset{basicstyle=\small\ttfamily,backgroundcolor=\color{shade},frame=single,
+  rulecolor=\color{shade},breaklines=true,columns=fullflexible,keepspaces=true,
+  showstringspaces=false,framesep=4pt,xleftmargin=5pt,xrightmargin=5pt}
+\newcommand{\method}[5]{\subsection*{\textcolor{sea}{#1}\quad #2}
+\pdfbookmark[2]{#1 - #2}{method#1}
+{\small\ttfamily\detokenize{#3}}\par
+{\small\textcolor{ink}{\textbf{Rutinas}\quad \detokenize{#4}}}\par
+#5\par}
+\newcommand{\groupmethods}[1]{\clearpage\section{#1}}
+\begin{document}
+{\Huge\bfseries\color{ink} Estudio del rango matricial\par}
+{\Large\color{sea} Manual de usuario y guía de reproducción\par}
+{\large Jeffry Chavarría-Molina, Pablo Soto-Quirós y Juan José Fallas-Monge\par}
+{\small Escuela de Matemática, Instituto Tecnológico de Costa Rica, Cartago 30101, Costa Rica\par}
+\href{https://github.com/jchavarriam-pixel/MatrixRankStudy}{github.com/jchavarriam-pixel/MatrixRankStudy}
+\section{Primera ejecución}
+El programa compara 25 estimadores sobre las mismas entradas. Permite medir el tiempo de ejecución, comprobar la recuperación del rango ideal y estudiar la concordancia con una referencia numérica. La prueba breve verifica el entorno antes de dedicar horas a las mediciones.
+
+\subsection{Preparar el entorno}
+Descargue el repositorio y conserve la estructura de carpetas. Abra una terminal en la raíz, donde se encuentran \path{verify.py} y \path{requirements.txt}. Utilice Python 3.12 de 64 bits. En Windows, desde una consola de comandos o PowerShell, ejecute
+\begin{lstlisting}
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe verify.py
+\end{lstlisting}
+En Linux o macOS puede crear el entorno con \path{python3.12 -m venv .venv} y usar \path{.venv/bin/python} en lugar del ejecutable de Windows. M11 requiere una distribución de SciPy con el símbolo DGEQP3RK y enteros LP64. La plataforma de referencia es Windows 11.
+
+\subsection{Comprobar el resultado}
+La salida esperada termina con 25 métodos, cuatro matrices, 200 llamadas y una comprobación de SQLite y Excel. La prueba usa dos orientaciones, dos fracciones y dos repeticiones. Sus archivos temporales se eliminan al terminar. Una diferencia de rango entre métodos puede ser legítima.
+
+En los ejemplos siguientes, \path{python} designa el ejecutable del entorno recién creado. Puede sustituirlo por su ruta completa o activar el entorno. En PowerShell use \path{.\.venv\Scripts\Activate.ps1} y en una terminal POSIX use \path{source .venv/bin/activate}.
+
+\subsection{Elegir el recorrido}
+Para reproducir las cuatro etapas siga la Sección~\ref{main}. La Sección~\ref{add} describe las pruebas adicionales y el análisis. Para consultar un estimador, busque su identificador M1--M25 en los marcadores del PDF. El archivo \path{CODE.md} enlaza las funciones Python correspondientes.
+
+\clearpage
+\section{Ejecutar la comparación principal}\label{main}
+Desde la raíz, ejecute las dos instrucciones siguientes. El plan publicado fija los parámetros del estudio. Los valores iniciales del formulario corresponden a otro diseño.
+\begin{lstlisting}
+cd "benchmarks"
+python run_campaign.py --plan study_plan.json --output study_results.xlsx
+\end{lstlisting}
+La generación usa la semilla 20260911. Se solicitan un hilo de BLAS, dos calentamientos y cuatro mediciones por método y matriz, con límite de 120 segundos por llamada. Los calentamientos, la generación y la copia externa quedan fuera de la medición. Los costos internos de cada función se conservan.
+
+\begin{center}
+\begin{tabular}{lrrr}\toprule
+Etapa & Formas & Matrices por configuración & Válidas esperadas\\\midrule
+Exploración & 9 & 15 & 3\,060\\
+Principal & 9 & 30 & 6\,120\\
+Confirmación & 9 & 60 & 12\,240\\
+Escalabilidad & 7 & 30 & 4\,620\\\midrule
+Total & & & 26\,040\\\bottomrule
+\end{tabular}
+\end{center}
+
+Las tres primeras etapas cruzan filas y columnas de tamaños 50, 400 y 700. Escalabilidad incluye cuadrados de órdenes 1000, 1500 y 2000 y las dos orientaciones de $250\times1000$ y $500\times2000$. Cada configuración combina etapa, forma, familia y fracción aplicable.
+
+La gaussiana de rango prescrito, el espectro deficiente y las columnas permutadas usan $\rho\in\{0.1,0.5,0.9,1\}$. Con $p=\min(m,n)$, el rango ideal es $\max(1,\min(p,\operatorname{round}(\rho p)))$. Las otras once familias tienen rango ideal $p$. Se excluyen 315 entradas de Pascal que desbordan la representación numérica. Pascal se omite en Escalabilidad. El registro completo esperado contiene $26\,040\times25\times4=2\,604\,000$ mediciones válidas.
+
+\subsection{Pausar, reanudar y personalizar}
+El plan fija sesiones de hasta 12 horas y exportaciones cada 360 minutos. Si el estado es \texttt{PAUSADA}, repita el mismo comando sin cambiar el código, el plan ni la ruta de salida. Conserve el archivo \path{.sqlite} junto al Excel. Una exportación puede tardar varios minutos. Cierre el libro antes de regenerarlo.
+
+Para otra investigación, ejecute \path{python rank_comparison_gui.py} y abra el formulario de campaña. Trabaje con una copia del plan y un nombre de salida distinto. El análisis de publicación verifica el diseño completo y exige los nombres indicados.
+
+\clearpage
+\section{Pruebas adicionales y análisis}\label{add}
+Vuelva a la raíz del repositorio antes de cada bloque de esta página. Para revisar el plan y ejecutar ambas partes use
+\begin{lstlisting}
+cd "benchmarks/additional_tests"
+python run_additional_tests.py --describe
+python run_additional_tests.py --run ambas --hours 12
+\end{lstlisting}
+Si se alcanza el límite, repita la última instrucción. Las opciones \path{--run temporal} y \path{--run fiabilidad} permiten ejecutarlas por separado. Sin argumentos, el lanzador abre el formulario. El directorio \path{results} contiene el registro, el Excel y el plan utilizado.
+
+\textbf{Repetibilidad temporal.} La semilla 20260922 genera 2250 matrices que se reutilizan en tres sesiones con M1, M10, M11, M17 y M21. Con cuatro repeticiones se esperan 135\,000 llamadas. Compare las sesiones sin sumar sus tiempos a los de la campaña principal.
+
+\textbf{Fiabilidad espectral.} La semilla 20260923 genera 1920 bases diagonales permutadas o densas con factores ortogonales. Las escalas $10^{-8},1,10^8$ producen 5760 entradas y 115\,200 llamadas a M1, M10, M14, M17 y M21. Los seis perfiles incluyen espectros separados, dos niveles relativos a Gram y tres niveles respecto del umbral espectral.
+
+Para comprobar la concordancia se exige que GESDD y GESVD coincidan y que el valor singular más cercano a cada umbral diste más del 25\,\% de él en los dos espectros calculados y en el prescrito. Las entradas fronterizas siguen interviniendo en la recuperación ideal. Un cambio de entero al escalar puede quedar oculto en los porcentajes agregados.
+
+\subsection{Regenerar los resultados}
+Entre en la carpeta \path{analysis} desde la raíz y ejecute
+\begin{lstlisting}
+python run_analysis.py all
+\end{lstlisting}
+Puede sustituir \path{all} por \path{main} o \path{additional} cuando solo haya completado la parte correspondiente. Mantenga activas las comprobaciones de Python. El análisis genera tablas en \path{main_results}, contrastes en \path{comparisons}, resultados adicionales en \path{additional_results} y figuras PDF y PNG en \path{figures}. Compruebe la cobertura antes de interpretar las clasificaciones.
+
+\clearpage
+\section{Leer las salidas y utilizar los métodos}
+En \path{stage_results.csv}, use la columna \path{paper_id} para identificar M1--M25. La columna \path{method} conserva el orden interno de las mediciones. Por ejemplo, M15 en los datos principales identifica a M1 en el artículo. Las pruebas adicionales usan directamente los identificadores del artículo.
+
+\textbf{Recuperación.} La columna \path{hits} cuenta matrices cuyo rango estimado coincide con el ideal. La proporción \path{hit} divide los aciertos entre las matrices válidas. Las columnas \path{gains} y \path{losses} cuentan, respectivamente, los aciertos adicionales frente a NumPy y los aciertos de NumPy que el método pierde. El error absoluto medio \path{mae} se expresa en unidades de rango.
+
+\textbf{Tiempo.} Para cada método, se toma la mediana de las cuatro llamadas de una matriz y después la mediana entre matrices de cada configuración. Si $t_{cj}$ es ese valor, la aceleración ponderada es
+\[
+G_j=\exp\left(\sum_c w_c\log\frac{t_{c1}}{t_{cj}}\right).
+\]
+Cada forma recibe el mismo peso, repartido entre sus familias y luego entre sus fracciones. La columna \path{total_s} suma los segundos de todas las llamadas medidas. Un valor $G=2$ indica una ventaja relativa ponderada de dos veces. El tiempo acumulado puede seguir siendo mayor si el método es lento en las configuraciones más costosas.
+
+\textbf{Selección.} En \path{criteria.csv}, C1 maximiza la recuperación y C2 maximiza $G$. C3 maximiza $G$ entre los candidatos con $G>1$ y más aciertos que NumPy. C4 exige $G>1$ y cero pérdidas frente a NumPy. Se excluyen los tres controles y se conservan los empates.
+
+\subsection{Ejemplo de uso individual}
+Desde \path{benchmarks}, el siguiente ejemplo devuelve 2. También puede sustituir la función por otra de la guía. Para M2 utilice el registro que proporciona los auxiliares de ordenación y fusión.
+\begin{lstlisting}
+import numpy as np
+from rankqr_lapack import rankqr_lapack
+
+Z = np.array([[0., 1., 0.], [0., 0., 1.]])
+print(rankqr_lapack(Z))
+\end{lstlisting}
+En las fichas, $p=\min(m,n)$, $q=\max(m,n)$ y $\varepsilon=2^{-52}$. La tolerancia relativa a la entrada es $q\varepsilon\max_{ij}|Z_{ij}|$. Cada ficha indica la función y las rutinas esenciales. Las reglas de conteo pueden producir resultados distintos de la definición espectral.
+\groupmethods{Controles y primeros métodos LU}
+\method{M1}{SVD de NumPy}{numpy.linalg.matrix_rank}{numpy.linalg.matrix_rank}{Cuenta los valores singulares mayores que el producto de la dimensión máxima, la precisión de máquina y el mayor valor singular. Es la referencia para los tiempos y permite distinguir el rango numérico del ideal.}
+\method{M2}{LUP externo}{rank_revealing_LUP}{scipy.linalg.lu}{Normaliza la matriz alta por la mayor magnitud de entrada. Tras la primera LU, fija el umbral en 300 veces la precisión de máquina, la dimensión máxima de U y su mayor magnitud. Reordena y refactoriza grupos de filas que comparten pivote.}
+\method{M3}{RankLU acelerada}{ranklu_accelerated}{GETRF}{Orienta la matriz en forma ancha, aplica LU y cuenta las magnitudes diagonales superiores a 1e-7. Es un control de velocidad que puede omitir pivotes fuera de la diagonal y cambia de respuesta al reescalar.}
+\method{M4}{LU preordenada}{ranklu_preordered}{DGETRF}{Ordena las columnas por norma decreciente y guarda la escala antes de factorizar. El orden puede hacer visibles pivotes que el conteo directo omite. La ordenación se cronometra.}
+\method{M5}{LU con respaldo rook}{ranklu_adaptive}{DGETRF, DSWAP, DGER}{Si el conteo inicial alcanza p, lo acepta. En caso contrario restaura la matriz y ejecuta M8 con la tolerancia original. El segundo resultado sustituye al primero.}
+\groupmethods{Reordenamiento, eliminación y QR}
+\method{M6}{LU multistart}{ranklu_multistart}{DGETRF}{Prueba el orden original, el orden por norma y una permutación con semilla 0 almacenada por dimensión. Mantiene el mayor conteo y termina en cuanto alcanza p.}
+\method{M7}{Mezcla gaussiana y LU}{ranklu_randomized}{DGEMM, DGETRF}{Multiplica la matriz ancha por una matriz gaussiana de tamaño q por p con semilla 0. Usa la escala del producto cuadrado y la dimensión q de la entrada. La mezcla se reutiliza por tamaño.}
+\method{M8}{Eliminación rook}{ranklu_rook}{DSWAP, DGER}{Alterna máximos en columna y fila. Si agota la búsqueda o el pivote es pequeño, comprueba el máximo global. Intercambia filas y columnas y actualiza el residual mediante una operación de rango uno.}
+\method{M9}{Eliminación completa}{ranklu_complete}{DSWAP, DGER}{Busca el máximo absoluto del residual en cada paso y lo lleva a la esquina superior izquierda. Cuenta pivotes hasta que el máximo no supera la tolerancia. La búsqueda examina todo el residual.}
+\method{M10}{QR con pivoteo de columnas}{rankqr_lapack}{DGEQP3}{Factoriza la orientación alta y cuenta las magnitudes diagonales de R que superan la tolerancia relativa a la entrada. Evita construir Q. Esta regla puede discrepar del criterio espectral de M1.}
+\groupmethods{QR, muestreo y Gram}
+\method{M11}{QR truncada}{rankqr_geqp3rk}{DGEQP3RK}{Detiene la QR según la máxima norma de columna residual respecto de la inicial. Usa tolerancia relativa q por la precisión de máquina y desactiva la absoluta. Requiere el símbolo nativo y la interfaz LP64.}
+\method{M12}{Rango efectivo de GELSY}{rank_gelsy}{DGELSY}{Introduce un segundo miembro nulo y toma el rango efectivo estimado mediante la condición del bloque triangular. Fija el parámetro de corte en q por la precisión de máquina.}
+\method{M13}{Muestreo unilateral rápido}{rank_sketch_adaptive}{DGEMM, DGEQRF, DORGQR}{Muestrea el residual por la derecha y obtiene una base con QR sin pivoteo. Descuenta del residual el bloque aceptado. Un prefijo de longitud menor que el ancho solicitado termina el ciclo.}
+\method{M14}{Gram con Cholesky pivotado}{rank_gram_pstrf}{DSYRK, DPSTRF}{Forma el triángulo superior de la matriz de Gram de orden p. Usa como umbral p por la precisión de máquina y la mayor diagonal. Al elevar al cuadrado los valores singulares puede perder direcciones débiles.}
+\method{M15}{Muestreo bilateral rápido}{rankutv_blocked}{DGEMM, DGEQRF, DORGQR}{Construye primero una base derecha a partir del residual transpuesto y después una base izquierda. Reduce el residual y compara el prefijo aceptado con el ancho solicitado, incluso si la base derecha fue más corta.}
+\groupmethods{Respaldos y factorización por paneles}
+\method{M16}{Mezcla y LU con respaldo QR}{ranklu_randomized_qr}{DGEMM, DGETRF, DGEQP3}{Usa M7 como primera fase. Si el producto mezclado no da rango pleno, aplica M10 a la entrada original. La QR evita depender del producto en la segunda fase.}
+\method{M17}{Multistart con respaldo QR}{ranklu_multistart_qr}{DGETRF, DGEQP3}{Acepta el resultado de M6 cuando llega a p. Para cualquier valor inferior recurre a M10 sobre la matriz original. Se puede contrastar con M6 para cuantificar el costo del respaldo.}
+\method{M18}{LU por paneles seleccionados por norma}{ranklu_blocked}{DGETRF, DSWAP, DTRSM, DGEMM}{Selecciona hasta 32 columnas por norma mediante partición parcial. Factoriza el panel, aplica sus intercambios y actualiza el complemento de Schur. Si falta un pivote, entrega a M9 el residual anterior al panel.}
+\method{M19}{LU por paneles seleccionados por QR}{ranklu_blocked_qr}{DGEQP3, DGETRF, DSWAP, DTRSM, DGEMM}{Sustituye la selección por norma de M18 por una permutación obtenida con QR pivotada. Convierte sus índices a base cero y conserva la actualización por bloques y el respaldo completo.}
+\method{M20}{LU adaptativa completa}{ranklu_adaptive_complete}{DGETRF, DSWAP, DGER}{Aplica un conteo LU inicial y recurre a M9 si el resultado es menor que p. La restauración recupera la entrada previa a la LU. El costo aumenta cuando la eliminación completa se activa con frecuencia.}
+\groupmethods{Gram con respaldo y muestreo adaptativo}
+\method{M21}{Gram con respaldo QR}{rank_gram_qr}{DSYRK, DPSTRF, DGEQP3}{Solo acepta directamente el rango de M14 cuando alcanza p. En los demás casos utiliza M10 sobre la entrada original. Un rango pleno erróneo de la primera fase no activa el respaldo.}
+\method{M22}{Muestreo unilateral con parada residual}{rank_sketch_adaptive_balanced}{DGEMM, DGEQP3, DORGQR, DNRM2}{Modifica M13 mediante QR pivotada, una proyección de la muestra contra la base previa y una prueba global de norma. Un bloque corto con columnas útiles permite continuar.}
+\method{M23}{Muestreo unilateral con reortogonalización}{rank_sketch_adaptive_reorthogonalized}{DGEMM, DGEQP3, DORGQR, DNRM2}{Respecto de M22, repite la proyección de la muestra contra la base previa. Tras incorporar el bloque, proyecta de nuevo el residual contra la base ampliada. Conserva la misma prueba de parada.}
+\method{M24}{Muestreo bilateral con parada residual}{rankutv_blocked_balanced}{DGEMM, DGEQP3, DORGQR, DNRM2}{Usa QR pivotada en las dos bases del muestreo bilateral. Proyecta la muestra izquierda una vez contra la base acumulada y prueba la norma global del residual. Es la comparación directa de M15.}
+\method{M25}{Muestreo bilateral con reortogonalización}{rankutv_blocked_reorthogonalized}{DGEMM, DGEQP3, DORGQR, DNRM2}{Añade a M24 una segunda proyección de la muestra izquierda sobre la base previa y una corrección del residual con la base ampliada. Permite medir por separado el costo de esas operaciones adicionales.}
+\clearpage
+\section{Diagnóstico y registro para la réplica}
+\subsection{Si falla la verificación}
+\textbf{Falta DGEQP3RK.} Compruebe el intérprete y la rueda binaria de SciPy. El enlace de M11 busca una biblioteca LP64 en \path{scipy.libs}. Una biblioteca ILP64 puede tener un tamaño de entero incompatible. Mantenga M11 identificado como no disponible si la verificación falla y resuelva la incompatibilidad antes de la campaña.
+
+\textbf{Aviso en M2.} El módulo externo utiliza una ruta de NumPy marcada como obsoleta. Conserve la licencia y use el entorno fijado. La presencia de una extensión \path{LUP_cythons} compilada altera la ruta de ejecución que se desea medir.
+
+\textbf{El formulario no abre.} Compruebe que la instalación de Python proporciona Tk. La línea de comandos permite reproducir el diseño sin abrir el formulario.
+
+\textbf{El registro rechaza el plan.} La reanudación verifica la configuración y las huellas del código, incluidos los nombres de archivo. Para una corrida iniciada con las rutas en español del repositorio, use la revisión \texttt{8ba4100}. Utilice otra salida si cambian los parámetros.
+
+\textbf{El Excel está bloqueado.} Cierre el archivo. Desde \path{benchmarks} puede regenerarlo desde SQLite con
+\begin{lstlisting}
+python run_campaign.py --plan study_plan.json --output study_results.xlsx --export-only
+\end{lstlisting}
+Para la prueba adicional ejecute \path{python run_additional_tests.py --export} en la carpeta correspondiente.
+
+\subsection{Qué conservar}
+Anote la revisión de Git, la plataforma, el procesador, las versiones de Python, NumPy y SciPy, las bibliotecas BLAS y los hilos solicitados. Guarde los planes y los registros SQLite una vez cerrados. Revise las tablas de observaciones y las exclusiones. Si publica resultados, elimine antes los nombres del equipo y las rutas privadas de los metadatos.
+
+Los tiempos dependen del equipo y de la biblioteca utilizada. Una semilla permite reconstruir el diseño, pero pueden aparecer diferencias de redondeo y de orden temporal entre plataformas. Informe esas diferencias junto con las incidencias y la cobertura de las mediciones.
+\end{document}

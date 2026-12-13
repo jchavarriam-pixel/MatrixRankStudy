@@ -1,0 +1,181 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern,microtype,amsmath,booktabs,xcolor,fancyhdr,listings}
+\usepackage[margin=2.25cm,headheight=15pt]{geometry}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{14354C}
+\definecolor{sea}{HTML}{006B65}
+\definecolor{shade}{HTML}{EFF5F6}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\textcolor{ink}{MatrixRankStudy}}
+\fancyhead[R]{\small User manual}
+\fancyfoot[L]{\footnotesize BLAS and LAPACK \quad / \quad Matrix rank estimation}
+\fancyfoot[R]{\thepage}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\lstset{basicstyle=\small\ttfamily,backgroundcolor=\color{shade},frame=single,
+  rulecolor=\color{shade},breaklines=true,columns=fullflexible,keepspaces=true,
+  showstringspaces=false,framesep=4pt,xleftmargin=5pt,xrightmargin=5pt}
+\newcommand{\method}[5]{\subsection*{\textcolor{sea}{#1}\quad #2}
+\pdfbookmark[2]{#1 - #2}{method#1}
+{\small\ttfamily\detokenize{#3}}\par
+{\small\textcolor{ink}{\textbf{Routines}\quad \detokenize{#4}}}\par
+#5\par}
+\newcommand{\groupmethods}[1]{\clearpage\section{#1}}
+\begin{document}
+{\Huge\bfseries\color{ink} Matrix rank estimation\par}
+{\Large\color{sea} User manual and replication guide\par}
+{\large Jeffry Chavarría-Molina, Pablo Soto-Quirós and Juan José Fallas-Monge\par}
+{\small School of Mathematics, Instituto Tecnológico de Costa Rica, Cartago 30101, Costa Rica\par}
+\href{https://github.com/jchavarriam-pixel/MatrixRankStudy}{github.com/jchavarriam-pixel/MatrixRankStudy}
+\section{First run}
+The benchmark runs 25 rank estimators on the same inputs. It measures execution time and distinguishes exact recovery of the ideal rank from agreement with a numerical reference. Run the short check before scheduling a full experiment.
+
+\subsection{Prepare the environment}
+Clone or download the repository and preserve its directory structure. Open a terminal in the repository root, where you will find \path{verify.py} and \path{requirements.txt}. Use 64-bit Python 3.12. In Windows PowerShell or Command Prompt, run
+\begin{lstlisting}
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe verify.py
+\end{lstlisting}
+On Linux or macOS, create the environment with \path{python3.12 -m venv .venv} and substitute \path{.venv/bin/python} for the Windows executable. M11 requires a SciPy distribution that exposes DGEQP3RK with the LP64 integer interface. The reference platform is Windows 11.
+
+\subsection{Check the result}
+Look for a final line reporting 25 methods, four matrices, 200 timed calls and successful SQLite and Excel checks. The test uses two matrix orientations, two rank fractions and two repetitions. It removes temporary files when it finishes. Differences in rank estimates can be legitimate.
+
+In the remaining examples, \path{python} denotes the interpreter in the new environment. Use its full path or activate the environment with \path{.\.venv\Scripts\Activate.ps1} in PowerShell or \path{source .venv/bin/activate} in a POSIX shell.
+
+\subsection{Choose a workflow}
+Follow Section~\ref{main} to reproduce the four stages. Section~\ref{add} covers the additional tests and the analysis. To look up a method, use its identifier M1--M25 in the PDF bookmarks. The source guide \path{CODE.md} links to each implementation.
+
+\clearpage
+\section{Run the main comparison}\label{main}
+Start in the repository root and run the two commands below. Use the published plan to reproduce the study. The graphical interface opens with different defaults.
+\begin{lstlisting}
+cd "benchmarks"
+python run_campaign.py --plan study_plan.json --output study_results.xlsx
+\end{lstlisting}
+The plan uses seed 20260911, requests one BLAS thread and specifies two warm-up calls and four timed repetitions per method and matrix. The time limit is 120 seconds per call. Timing excludes warm-up, matrix generation and the copy made by the benchmark. It includes work performed inside each estimator.
+
+\begin{center}
+\begin{tabular}{lrrr}\toprule
+Stage & Shapes & Matrices per configuration & Expected usable matrices\\\midrule
+Exploration & 9 & 15 & 3\,060\\
+Main & 9 & 30 & 6\,120\\
+Confirmation & 9 & 60 & 12\,240\\
+Scalability & 7 & 30 & 4\,620\\\midrule
+Total & & & 26\,040\\\bottomrule
+\end{tabular}
+\end{center}
+
+The first three stages use all combinations of 50, 400 and 700 rows and columns. Scalability uses square matrices of orders 1000, 1500 and 2000 and both orientations of $250\times1000$ and $500\times2000$. A configuration specifies a stage, shape, family and applicable rank fraction.
+
+The prescribed-rank Gaussian, deficient spectrum and permuted columns families use $\rho\in\{0.1,0.5,0.9,1\}$. With $p=\min(m,n)$, the ideal rank is $\max(1,\min(p,\operatorname{round}(\rho p)))$. The other eleven families have ideal rank $p$. The design excludes 315 Pascal matrices that overflow in double precision and omits Pascal from Scalability. Expect $26\,040\times25\times4=2\,604\,000$ valid measurements.
+
+\subsection{Pause, resume or customize}
+The plan allows up to 12 hours per session and exports a workbook every 360 minutes. If the status is \texttt{PAUSADA}, repeat the command with the same code, plan and output path. Keep the \path{.sqlite} database next to the workbook and close Excel before the next export. An export may take several minutes.
+
+For a custom experiment, run \path{python rank_comparison_gui.py} and open the campaign form. Use a copy of the plan and a new output path. The publication analysis expects the complete study design and the filenames shown here.
+
+\clearpage
+\section{Additional tests and analysis}\label{add}
+Start each block on this page in the repository root. Inspect the plan and run both tests with the following commands. The command-line options retain the original Spanish values.
+\begin{lstlisting}
+cd "benchmarks/additional_tests"
+python run_additional_tests.py --describe
+python run_additional_tests.py --run ambas --hours 12
+\end{lstlisting}
+Repeat the last command after each time limit. Use \path{--run temporal} for timing alone or \path{--run fiabilidad} for the spectral test alone. Running the launcher without arguments opens the form. The \path{results} directory holds the database, workbook and active plan.
+
+\textbf{Timing repeatability.} Seed 20260922 generates 2\,250 matrices. Three sessions reuse these inputs for M1, M10, M11, M17 and M21. Four repetitions yield 135\,000 measured calls. Compare the sessions separately from the main experiment.
+
+\textbf{Spectral reliability.} Seed 20260923 generates 1\,920 base matrices using permuted diagonal and dense constructions. The scales $10^{-8},1,10^8$ yield 5\,760 inputs and 115\,200 calls to M1, M10, M14, M17 and M21. The six profiles cover a separated spectrum, two Gram-related levels and three levels relative to the spectral threshold.
+
+Assess numerical agreement only when the ranks derived from GESDD and GESVD agree and the nearest singular value is more than 25\% of the threshold away from it in both computed spectra and the prescribed spectrum. Include borderline inputs in ideal-rank recovery. Aggregate rates can hide changes in individual estimates across scales.
+
+\subsection{Regenerate tables and figures}
+From the repository root, enter \path{analysis} and run
+\begin{lstlisting}
+python run_analysis.py all
+\end{lstlisting}
+Replace \path{all} with \path{main} or \path{additional} to process one completed experiment. Keep Python assertions enabled. Look in \path{main_results} for tables, \path{comparisons} for paired contrasts, \path{additional_results} for additional tests and \path{figures} for PDF and PNG plots. Check coverage before interpreting the rankings.
+
+\clearpage
+\section{Read the results and use a method}
+Use \path{paper_id} in \path{stage_results.csv} for M1--M25. The \path{method} column retains the internal measurement order. For instance, M15 in the main data corresponds to M1 in the article. Additional tests use the article identifiers directly.
+
+\textbf{Recovery.} The \path{hits} column counts exact matches with the ideal rank. Divide this count by the number of valid matrices to obtain \path{hit}. The \path{gains} and \path{losses} columns count additional matches relative to NumPy and NumPy matches that the method loses, respectively. Mean absolute error (\path{mae}) is measured in rank units.
+
+\textbf{Timing.} For each method, take the median of four call times for each matrix and then the median across matrices within each configuration. Denote this value by $t_{cj}$. The weighted speedup is
+\[
+G_j=\exp\left(\sum_c w_c\log\frac{t_{c1}}{t_{cj}}\right).
+\]
+Each shape receives equal weight, divided equally among its families and then among their rank fractions. The \path{total_s} column sums all measured call times in seconds. A value of $G=2$ indicates a twofold weighted speedup. Total time can still be higher if the method is slower on expensive configurations.
+
+\textbf{Selection.} In \path{criteria.csv}, C1 maximizes recovery and C2 maximizes $G$. C3 maximizes $G$ among candidates with $G>1$ and more hits than NumPy. C4 maximizes $G$ subject to $G>1$ and zero losses relative to NumPy. The three controls are excluded and exact ties are retained.
+
+\subsection{Call an estimator directly}
+Run this example from \path{benchmarks}. It returns 2. Substitute another function from the guide as needed. For M2, use the registry to supply the sorting and merging helpers.
+\begin{lstlisting}
+import numpy as np
+from rankqr_lapack import rankqr_lapack
+
+Z = np.array([[0., 1., 0.], [0., 0., 1.]])
+print(rankqr_lapack(Z))
+\end{lstlisting}
+The method descriptions use $p=\min(m,n)$, $q=\max(m,n)$ and $\varepsilon=2^{-52}$. The input-based threshold is $q\varepsilon\max_{ij}|Z_{ij}|$. Each entry lists the function and the main routines. Counting rules may disagree with M1's spectral definition.
+\groupmethods{Controls and first LU methods}
+\method{M1}{NumPy SVD}{numpy.linalg.matrix_rank}{numpy.linalg.matrix_rank}{Count singular values greater than $q\varepsilon\sigma_1$. NumPy supplies the timing baseline and illustrates the distinction between numerical and ideal rank.}
+\method{M2}{External LUP}{rank_revealing_LUP}{scipy.linalg.lu}{Scale the tall input by its largest absolute entry. After the first LU step, set the threshold to $300\varepsilon$ times the longer dimension of $U$ and its largest absolute entry. Reorder and refactor groups of rows that share a pivot.}
+\method{M3}{Accelerated RankLU}{ranklu_accelerated}{GETRF}{Orient the input as a wide matrix, factor it with LU and count diagonal magnitudes above $10^{-7}$. This cost control can miss independent directions off the diagonal. Scaling can change the result.}
+\method{M4}{Preordered LU}{ranklu_preordered}{DGETRF}{Sort columns by decreasing norm and record the scale before factorization. Reordering can expose pivots missed by a direct count. Timing includes the sort.}
+\method{M5}{Adaptive rook LU}{ranklu_adaptive}{DGETRF, DSWAP, DGER}{Accept a full initial count. Otherwise restore the input and run M8 with the original tolerance. The fallback replaces the initial count.}
+\groupmethods{Ordering, elimination and QR}
+\method{M6}{Multistart LU}{ranklu_multistart}{DGETRF}{Try the original order, norm ordering and a cached permutation generated with seed 0. Keep the largest count and stop as soon as it reaches $p$.}
+\method{M7}{Gaussian-sketch LU}{ranklu_randomized}{DGEMM, DGETRF}{Multiply the wide input by a $q\times p$ Gaussian matrix generated with seed 0 and cached by shape. Use the scale of the square product and the original dimension $q$ to set the threshold.}
+\method{M8}{LU with rook pivoting}{ranklu_rook}{DSWAP, DGER}{Alternate column and row maxima. Check the global maximum when the search limit is reached or the pivot is small. Swap rows and columns and apply a rank-one update to the residual.}
+\method{M9}{LU with complete pivoting}{ranklu_complete}{DSWAP, DGER}{Move the largest absolute entry of the active block to its upper left corner. Count pivots until this maximum no longer exceeds the threshold. Each search scans the entire active block.}
+\method{M10}{Pivoted QR}{rankqr_lapack}{DGEQP3}{Factor the tall orientation and count diagonal magnitudes of $R$ above the input-based threshold. The method avoids forming $Q$. The resulting count can differ from M1's spectral rank.}
+\groupmethods{QR, sampling and Gram matrices}
+\method{M11}{Truncated QR}{rankqr_geqp3rk}{DGEQP3RK}{Stop QR according to the maximum residual column norm relative to its initial value. Set the relative tolerance to $q\varepsilon$ and disable the absolute tolerance. The native LP64 symbol is required.}
+\method{M12}{GELSY}{rank_gelsy}{DGELSY}{Supply a zero right-hand side and use the effective rank returned by GELSY. Its incremental condition estimate determines the leading triangular block, with cutoff parameter $q\varepsilon$.}
+\method{M13}{Fast one-sided sampling}{rank_sketch_adaptive}{DGEMM, DGEQRF, DORGQR}{Sample the residual from the right and form a basis by unpivoted QR. Remove the accepted block from the residual. Stop when the accepted prefix is shorter than the requested block width.}
+\method{M14}{Gram--Cholesky}{rank_gram_pstrf}{DSYRK, DPSTRF}{Form the upper triangle of the Gram matrix of order $p$. Use $p\varepsilon$ times its largest diagonal entry as the threshold. Squaring the singular values may obscure weak directions.}
+\method{M15}{Fast two-sided sampling}{rankutv_blocked}{DGEMM, DGEQRF, DORGQR}{Build a right basis from the transposed residual, followed by a left basis. Update the residual and compare the accepted prefix with the requested width even when the right basis is shorter.}
+\groupmethods{Fallbacks and panel factorizations}
+\method{M16}{Gaussian-sketch LU + QR}{ranklu_randomized_qr}{DGEMM, DGETRF, DGEQP3}{Use M7 as the first phase. If the sketch does not yield full rank, apply M10 to the original input. The fallback uses the unmodified matrix.}
+\method{M17}{Multistart LU + QR}{ranklu_multistart_qr}{DGETRF, DGEQP3}{Accept M6 when the count reaches $p$. For any lower count, apply M10 to the original matrix. Compare with M6 to quantify the cost of this fallback.}
+\method{M18}{Norm-selected LU panels}{ranklu_blocked}{DGETRF, DSWAP, DTRSM, DGEMM}{Select up to 32 columns by norm using partial partitioning. Factor the panel, apply row swaps and update the Schur complement. If a pivot is missing, pass the residual from before panel factorization to M9.}
+\method{M19}{QR-selected LU panels}{ranklu_blocked_qr}{DGEQP3, DGETRF, DSWAP, DTRSM, DGEMM}{Replace the norm selection in M18 with a permutation from column-pivoted QR. Convert the indices to zero-based positions and retain the block update and complete-pivoting fallback.}
+\method{M20}{Adaptive LU with complete pivoting}{ranklu_adaptive_complete}{DGETRF, DSWAP, DGER}{Run the initial LU count. If it is below $p$, restore the original input and apply M9. The total cost increases when the fallback is triggered frequently.}
+\groupmethods{Gram fallback and adaptive sampling}
+\method{M21}{Gram + QR}{rank_gram_qr}{DSYRK, DPSTRF, DGEQP3}{Accept the M14 estimate directly only when it reaches $p$. Otherwise apply M10 to the original matrix. An incorrect declaration of full rank bypasses the fallback.}
+\method{M22}{Balanced one-sided sampling}{rank_sketch_adaptive_balanced}{DGEMM, DGEQP3, DORGQR, DNRM2}{Modify M13 by applying pivoted QR to the sample, reorthogonalizing once against the existing basis and testing the global residual norm. A short block with useful columns permits another iteration.}
+\method{M23}{Reorthogonalized one-sided sampling}{rank_sketch_adaptive_reorthogonalized}{DGEMM, DGEQP3, DORGQR, DNRM2}{Repeat the sample reorthogonalization of M22. After appending the block, remove the component of the residual in the expanded subspace once more. Retain the same stopping test.}
+\method{M24}{Balanced two-sided sampling}{rankutv_blocked_balanced}{DGEMM, DGEQP3, DORGQR, DNRM2}{Use pivoted QR for both bases in the two-sided procedure. Reorthogonalize the left sample once against the accumulated basis and test the global residual norm. Compare directly with M15.}
+\method{M25}{Reorthogonalized two-sided sampling}{rankutv_blocked_reorthogonalized}{DGEMM, DGEQP3, DORGQR, DNRM2}{Add a second reorthogonalization of the left sample to M24 and correct the residual using the expanded basis. Compare the additional work and recovery with M24.}
+\clearpage
+\section{Troubleshooting and replication records}
+\subsection{If verification fails}
+\textbf{Missing DGEQP3RK.} Check the interpreter and the SciPy wheel. The M11 adapter looks for an LP64 library under \path{scipy.libs}. An ILP64 build may use an incompatible integer size. If the check fails, mark M11 as unavailable and resolve the mismatch before running the study.
+
+\textbf{M2 warning.} The upstream module uses a deprecated NumPy import. Keep its license and use the pinned environment. Installing the optional \path{LUP_cythons} extension changes the execution path being measured.
+
+\textbf{The form does not open.} Check that Python includes Tk. You can reproduce both designs from the command line without opening a form.
+
+\textbf{The runner rejects the plan.} To resume, restore the original configuration and source files. The code fingerprint includes filenames. For a run started with the original Spanish paths, use the corresponding checkout at commit \texttt{8ba4100}. Choose a new output path when changing settings.
+
+\textbf{Excel has locked the workbook.} Close the file. From \path{benchmarks}, rebuild the workbook from SQLite with
+\begin{lstlisting}
+python run_campaign.py --plan study_plan.json --output study_results.xlsx --export-only
+\end{lstlisting}
+For the additional tests, run \path{python run_additional_tests.py --export} from \path{benchmarks/additional_tests}.
+
+\subsection{What to archive}
+Record the Git commit, platform, CPU, Python, NumPy and SciPy versions, BLAS libraries and requested thread count. Keep the plans and SQLite databases after closing the programs. Review observations and exclusions. Remove machine names and private paths from metadata before sharing results.
+
+Timings depend on hardware and library builds. A seed reproduces the design, but rounding and timing rankings may vary by platform. Report these differences along with coverage and any failed measurements.
+\end{document}
